@@ -4,7 +4,8 @@ on:
   push:
     branches: ["codex/repro-1473"]
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   ppc32-nixpkgs:
@@ -13,17 +14,23 @@ jobs:
     env:
       NIXPKGS_REV: e713fda5ec9fad59317d86214b1ee646a11896ea
     steps:
-      - name: "Build nixpkgs PPC32 LibreSSL"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Build nixpkgs PPC32 LibreSSL with the CMake fix"
         shell: bash
         run: |
           docker pull nixos/nix:latest
           docker image inspect --format '{{index .RepoDigests 0}}' nixos/nix:latest
-          docker run --rm --entrypoint /bin/sh             -e NIXPKGS_REV             -e 'NIX_CONFIG=experimental-features = nix-command
-          sandbox = false'             nixos/nix:latest -euc '
+          docker run --rm --entrypoint /bin/sh \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/.github,target=/repro,readonly" \
+            -e NIXPKGS_REV \
+            -e 'NIX_CONFIG=experimental-features = nix-command
+          sandbox = false' \
+            nixos/nix:latest -euc '
               uname -m
               nix --version
-              source="https://github.com/NixOS/nixpkgs/archive/$NIXPKGS_REV.tar.gz"
-              nix eval --raw -f "$source" pkgsCross.ppc32.libressl.version
-              printf "\n"
-              nix build --no-link --print-out-paths --print-build-logs --show-trace                 -f "$source" pkgsCross.ppc32.libressl
+              nix build --impure --no-link --print-out-paths --print-build-logs --show-trace \
+                --file /repro/repro-1473.nix
             '
