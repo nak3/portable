@@ -1,0 +1,29 @@
+name: "Reproduce Issue #1473"
+
+on:
+  push:
+    branches: ["codex/repro-1473"]
+
+permissions: {}
+
+jobs:
+  ppc32-nixpkgs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      NIXPKGS_REV: e713fda5ec9fad59317d86214b1ee646a11896ea
+    steps:
+      - name: "Build nixpkgs PPC32 LibreSSL"
+        shell: bash
+        run: |
+          docker pull nixos/nix:latest
+          docker image inspect --format '{{index .RepoDigests 0}}' nixos/nix:latest
+          docker run --rm --entrypoint /bin/sh             -e NIXPKGS_REV             -e 'NIX_CONFIG=experimental-features = nix-command
+          sandbox = false'             nixos/nix:latest -euc '
+              uname -m
+              nix --version
+              source="https://github.com/NixOS/nixpkgs/archive/$NIXPKGS_REV.tar.gz"
+              nix eval --raw -f "$source" pkgsCross.ppc32.libressl.version
+              printf "\n"
+              nix build --no-link --print-out-paths --print-build-logs --show-trace                 -f "$source" pkgsCross.ppc32.libressl
+            '
