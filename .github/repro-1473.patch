@@ -1,8 +1,8 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 818347a..7676091 100644
+index 818347a..c94eb5f 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -638,9 +638,9 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips64")
+@@ -638,9 +638,11 @@ elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips64")
  	set(HOST_MIPS64 true)
  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips")
  	set(HOST_MIPS true)
@@ -10,6 +10,8 @@ index 818347a..7676091 100644
 +elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc|powerpc)(le)?$")
  	set(HOST_POWERPC true)
 -elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "ppc64")
++	# CMake does not build the PowerPC assembly sources.
++	set(ENABLE_ASM false)
 +elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(ppc|powerpc)64(le)?$")
  	set(HOST_POWERPC64 true)
  elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "riscv64")

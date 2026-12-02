@@ -6,6 +6,5 @@ let
 in
 assert libressl.version == "4.4.1";
 libressl.overrideAttrs (old: {
-  # LibreSSL Portable commit 8cad0b3.
   patches = (old.patches or [ ]) ++ [ ./repro-1473.patch ];
 })
