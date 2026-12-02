@@ -62,6 +62,9 @@ jobs:
           - os: "ubuntu-24.04"
             arch: "mips64"
             compiler: "gcc"
+          - os: "ubuntu-24.04"
+            arch: "ppc32"
+            compiler: "gcc"
 
     steps:
       - name: "Checkout repository"
@@ -92,6 +95,9 @@ jobs:
               ;;
             mips64)
               packages+=(qemu-user qemu-user-binfmt binfmt-support g++-mips64el-linux-gnuabi64)
+              ;;
+            ppc32)
+              packages+=(qemu-user qemu-user-binfmt binfmt-support gcc-13-powerpc-linux-gnu libc6-dev-powerpc-cross)
               ;;
             riscv64)
               packages+=(qemu-user qemu-user-binfmt binfmt-support g++-riscv64-linux-gnu)

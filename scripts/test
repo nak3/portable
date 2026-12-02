@@ -190,6 +190,14 @@ elif [ "$ARCH" = "mips32" ] || [ "$ARCH" = "mips64" ]; then
 
 	file apps/openssl/openssl
 
+elif [ "$ARCH" = "ppc32" ]; then
+	sudo ln -sf /usr/powerpc-linux-gnu/lib/ld.so.1 /lib/
+
+	CC=powerpc-linux-gnu-gcc-13 ./configure --host=powerpc-linux-gnu
+	LD_LIBRARY_PATH=/usr/powerpc-linux-gnu/lib make -j 4 check
+
+	file apps/openssl/openssl
+
 elif [ "$ARCH" = "android" ]; then
 	export TC_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake
 
