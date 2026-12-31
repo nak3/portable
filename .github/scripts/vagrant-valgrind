@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# CTest expects one log per test. Valgrind needs separate files across execs.
+log=${1#--log-file=}
+shift
+parts=$(mktemp -d "${log}.XXXXXX")
+trap 'rm -rf "$parts"' EXIT
+
+status=0
+/usr/bin/valgrind --log-file="$parts/%p" "$@" || status=$?
+cat "$parts"/* > "$log"
+
+# A shell test can swallow a child's exit status. Keep its findings visible.
+if grep -Eq 'ERROR SUMMARY: [1-9][0-9]* errors' "$log"; then
+    exit 1
+fi
+exit "$status"

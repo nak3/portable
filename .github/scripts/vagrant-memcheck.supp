@@ -1,0 +1,14 @@
+{
+   dash-definite-strdup-leak-in-test-shell
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   fun:strdup
+   obj:/usr/bin/dash
+   obj:/usr/bin/dash
+   obj:/usr/bin/dash
+   obj:/usr/bin/dash
+   obj:/usr/bin/dash
+   obj:/usr/bin/dash
+   fun:(below main)
+}

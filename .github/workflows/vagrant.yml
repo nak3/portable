@@ -56,10 +56,15 @@ jobs:
             sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y valgrind
             cd /vagrant
             cd "libressl-$(cat VERSION)/build-shared"
+            status=0
             ctest --output-on-failure --parallel 2 --timeout 600 --no-tests=error \
               -T memcheck \
-              --overwrite MemoryCheckCommand=/usr/bin/valgrind \
-              --overwrite "MemoryCheckCommandOptions=--tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,possible"
+              --overwrite MemoryCheckCommand=/vagrant/.github/scripts/vagrant-valgrind \
+              --overwrite "MemoryCheckCommandOptions=--tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,possible --trace-children=yes --trace-children-skip=/bin/*,/usr/bin/* --suppressions=/vagrant/.github/scripts/vagrant-memcheck.supp" || status=$?
+            valgrind --track-origins=yes \
+              --log-file=Testing/Temporary/MemoryChecker.explicit-bzero-origins.log \
+              ./tests/explicit_bzero
+            exit "$status"
           '
           HOST
 
