@@ -1,0 +1,49 @@
+name: "Vagrant"
+
+on:
+  push:
+    branches: ["vagrant-ci"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VAGRANT_DEFAULT_PROVIDER: libvirt
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "Install Vagrant and libvirt"
+        run: |
+          curl -fsSL https://apt.releases.hashicorp.com/gpg |
+            sudo tee /usr/share/keyrings/hashicorp-archive-keyring.asc >/dev/null
+          echo 'deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.asc] https://apt.releases.hashicorp.com noble main' |
+            sudo tee /etc/apt/sources.list.d/hashicorp.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install -y build-essential libvirt-daemon-system libvirt-dev pkg-config qemu-system-x86 rsync vagrant
+          sudo systemctl start libvirtd
+          sudo usermod -aG libvirt "$USER"
+          sudo test -c /dev/kvm
+          vagrant plugin install vagrant-libvirt
+          sg libvirt -c 'virsh -c qemu:///system list'
+
+      - name: "Boot and provision the VM"
+        run: sg libvirt -c 'vagrant up'
+
+      - name: "Run tests in the VM"
+        run: >-
+          sg libvirt -c 'vagrant ssh -c "cd /vagrant && ARCH=native CC=gcc CTEST_OUTPUT_ON_FAILURE=1 ./scripts/test"'
+
+      - name: "Destroy the VM"
+        if: ${{ always() }}
+        run: |
+          if [ -d .vagrant ]; then
+            sg libvirt -c 'vagrant destroy --force'
+          fi
