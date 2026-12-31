@@ -47,6 +47,7 @@ jobs:
           sg libvirt -c 'vagrant ssh -c "cd /vagrant && ARCH=native CC=gcc CTEST_OUTPUT_ON_FAILURE=1 ./scripts/test"'
 
       - name: "Run Valgrind Memcheck in the VM"
+        id: memcheck
         if: ${{ inputs.memcheck || github.ref == 'refs/heads/vagrant-memcheck-ci' }}
         run: |
           sg libvirt <<'HOST'
@@ -61,6 +62,27 @@ jobs:
               --overwrite "MemoryCheckCommandOptions=--tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,possible"
           '
           HOST
+
+      - name: "Copy Memcheck logs from the VM"
+        if: ${{ !cancelled() && (steps.memcheck.outcome == 'success' || steps.memcheck.outcome == 'failure') }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/memcheck-logs"
+          sg libvirt <<'HOST' | tar -xz -C "$RUNNER_TEMP/memcheck-logs"
+          vagrant ssh -c '
+            set -eu
+            cd /vagrant
+            cd "libressl-$(cat VERSION)/build-shared/Testing/Temporary"
+            tar -czf - -- MemoryChecker.*.log
+          '
+          HOST
+
+      - name: "Upload Memcheck logs"
+        if: ${{ !cancelled() && (steps.memcheck.outcome == 'success' || steps.memcheck.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vagrant-memcheck-logs
+          path: ${{ runner.temp }}/memcheck-logs/MemoryChecker.*.log
+          if-no-files-found: error
 
       - name: "Destroy the VM"
         if: ${{ always() }}
