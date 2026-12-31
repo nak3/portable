@@ -2,8 +2,13 @@ name: "Vagrant"
 
 on:
   push:
-    branches: ["vagrant-ci"]
-  workflow_dispatch: {}
+    branches: ["vagrant-ci", "vagrant-memcheck-ci"]
+  workflow_dispatch:
+    inputs:
+      memcheck:
+        description: "Run Valgrind Memcheck after the regular tests"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,6 +45,22 @@ jobs:
       - name: "Run tests in the VM"
         run: >-
           sg libvirt -c 'vagrant ssh -c "cd /vagrant && ARCH=native CC=gcc CTEST_OUTPUT_ON_FAILURE=1 ./scripts/test"'
+
+      - name: "Run Valgrind Memcheck in the VM"
+        if: ${{ inputs.memcheck || github.ref == 'refs/heads/vagrant-memcheck-ci' }}
+        run: |
+          sg libvirt <<'HOST'
+          vagrant ssh -c '
+            set -eu
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y valgrind
+            cd /vagrant
+            cd "libressl-$(cat VERSION)/build-shared"
+            ctest --output-on-failure --parallel 2 --timeout 600 --no-tests=error \
+              -T memcheck \
+              --overwrite MemoryCheckCommand=/usr/bin/valgrind \
+              --overwrite "MemoryCheckCommandOptions=--tool=memcheck --error-exitcode=1 --leak-check=full --errors-for-leak-kinds=definite,possible"
+          '
+          HOST
 
       - name: "Destroy the VM"
         if: ${{ always() }}
