@@ -69,6 +69,7 @@ jobs:
           HOST
 
       - name: "Copy Memcheck logs from the VM"
+        id: memcheck-logs
         if: ${{ !cancelled() && (steps.memcheck.outcome == 'success' || steps.memcheck.outcome == 'failure') }}
         run: |
           mkdir -p "$RUNNER_TEMP/memcheck-logs"
@@ -80,6 +81,29 @@ jobs:
             tar -czf - -- MemoryChecker.*.log
           '
           HOST
+
+      - name: "Summarize Memcheck findings"
+        if: ${{ !cancelled() && steps.memcheck-logs.outcome == 'success' }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          logs = Path(os.environ["RUNNER_TEMP"]) / "memcheck-logs"
+          for log in sorted(logs.glob("MemoryChecker.*.log")):
+              processes = re.split(r"(?=^==\d+== Memcheck,)", log.read_text(errors="replace"), flags=re.M)
+              findings = []
+              for process in processes:
+                  summary = re.search(r"ERROR SUMMARY: [1-9]\d* errors.*", process)
+                  if summary is None:
+                      continue
+                  command = re.search(r"Command: (\S+)", process)
+                  program = Path(command[1]).name if command else "unknown program"
+                  findings.append(f"{program}: {summary[0]}")
+              if findings:
+                  print(f"::warning title={log.name}::{'; '.join(findings[:5])}")
+          PY
 
       - name: "Upload Memcheck logs"
         if: ${{ !cancelled() && (steps.memcheck.outcome == 'success' || steps.memcheck.outcome == 'failure') }}
